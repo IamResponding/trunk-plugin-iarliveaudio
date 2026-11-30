@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.1.3]
 
 - The plugin is called IamResponding Live Audio.
 - Log lines start with the local date and time, like the alerting plugin's: `[2026-11-30 13:48:06]`.
