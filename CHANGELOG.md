@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- The plugin is called IamResponding Live Audio.
+- Log lines start with the local date and time, like the alerting plugin's: `[2026-11-30 13:48:06]`.
+
 ## [0.1.2]
 
 - Health shows one row per channel: its connection, its packet count, and how long ago it last sent audio. Data is a running total of bytes sent.
