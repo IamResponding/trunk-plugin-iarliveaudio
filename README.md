@@ -1,11 +1,11 @@
-# IaR Live Audio plugin for Trunk Recorder Pro
+# IamResponding Live Audio plugin for Trunk Recorder Pro
 
 Sends call audio from [Trunk Recorder Pro](https://github.com/aknitt-rsos/trunk-recorder-pro) straight to [IamResponding](https://iamresponding.com) Live Audio channels. It doesn't need the simplestream plugin or IaR-Stream.
 
 ## Quick start
 
 1. Download the release for your platform and add it in Trunk Recorder Pro with **Add from a file...** (Plugins page).
-2. Open the **IaR Live Audio** page and enter your IaR Live Audio API key.
+2. Open the **IamResponding Live Audio** page and enter your IaR Live Audio API key.
 3. Click **Refresh channels**. The channels your key can use appear as cards.
 4. Turn on a channel and add rules: pick the systems and talkgroups to send. Leave the systems list empty to match every system.
 5. Start recording. Audio is sent live while calls are active.

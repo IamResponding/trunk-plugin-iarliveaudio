@@ -277,10 +277,10 @@ impl Plugin for IarLiveAudio {
 
     fn manifest() -> Manifest {
         Manifest {
-            name: "IaR Live Audio".into(),
+            name: "IamResponding Live Audio".into(),
             subscribe: [topic::CALL_START, topic::CALL_UPDATE, topic::CALL_END, topic::AUDIO, topic::STATUS].iter().map(|t| t.to_string()).collect(),
             live_settings: true,
-            page: Some(Page { title: "IaR Live Audio".into() }),
+            page: Some(Page { title: "IamResponding Live Audio".into() }),
             ..trunk_recorder_plugin::manifest!()
         }
     }
@@ -817,7 +817,7 @@ mod tests {
     fn the_manifest_is_live_and_has_its_page_and_topics() {
         let m = IarLiveAudio::manifest();
         assert!(m.live_settings);
-        assert_eq!(m.page.as_ref().map(|p| p.title.as_str()), Some("IaR Live Audio"));
+        assert_eq!(m.page.as_ref().map(|p| p.title.as_str()), Some("IamResponding Live Audio"));
         for t in [topic::CALL_START, topic::CALL_UPDATE, topic::CALL_END, topic::AUDIO, topic::STATUS] {
             assert!(m.subscribes(t), "{t}");
         }
