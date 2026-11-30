@@ -41,8 +41,9 @@ jobs:
           # Linux against glibc 2.28, so it runs on any distribution since ~2019 (as the recorder does).
           - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest }
           - { target: aarch64-unknown-linux-gnu, os: ubuntu-latest }
-          # One binary for Apple silicon and Intel.
-          - { target: universal-apple-darwin, os: macos-latest }
+          # macOS is left out for now: its runners were unavailable for a whole release (the job was cancelled
+          # after 15 minutes queued) and that blocked every platform. Add back
+          # `- { target: universal-apple-darwin, os: macos-latest }` once they're reliable.
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
     runs-on: ${{ matrix.os }}
     env:
