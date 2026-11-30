@@ -9,6 +9,8 @@ authors = ["Andy Knitt"]
 publish = false
 
 [dependencies]
+# Local date and time for the log lines (`[2026-11-30 13:48:06]`).
+chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
 trunk-recorder-plugin = "0.15.1"
 schemars = "1"
 serde = { version = "1", features = ["derive"] }

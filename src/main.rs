@@ -172,9 +172,9 @@ impl IarLiveAudio {
                     settings["apiKey"] = json!(api_key);
                 }
                 host.save_settings(&settings);
-                host.info(format!("IaR Live Audio: this key can send to {} channel(s)", listed.len()));
+                host.info(logged(format!("IaR Live Audio: this key can send to {} channel(s)", listed.len())));
                 if missing > 0 {
-                    host.warn(format!("IaR Live Audio no longer lists {missing} saved channel(s): their rules are kept, but nothing is sent to them"));
+                    host.warn(logged(format!("IaR Live Audio no longer lists {missing} saved channel(s): their rules are kept, but nothing is sent to them")));
                 }
                 let _ = found.send(listed.iter().map(|c| c.id.clone()).collect());
                 if let Some(r) = reply {
@@ -182,7 +182,7 @@ impl IarLiveAudio {
                 }
             }
             Err(e) => {
-                host.warn(format!("IaR Live Audio channels: {e}"));
+                host.warn(logged(format!("IaR Live Audio channels: {e}")));
                 if let Some(r) = reply {
                     r.fail(e);
                 }
@@ -196,7 +196,7 @@ impl IarLiveAudio {
             let ids: HashSet<String> = ids.into_iter().collect();
             for c in &self.config.channels {
                 if c.enabled && !ids.contains(&c.id) && self.warned.insert(c.id.clone()) {
-                    self.host.warn(format!("IaR Live Audio doesn't list channel {} for this key: nothing is sent to it", c.id));
+                    self.host.warn(logged(format!("IaR Live Audio doesn't list channel {} for this key: nothing is sent to it", c.id)));
                 }
             }
             self.listed = Some(ids);
@@ -324,7 +324,7 @@ impl Plugin for IarLiveAudio {
             let source = source_label(call, chunk.talkgroup, r.lane.channel.multi());
             match r.lane.feed(now, unix, cand, &source, chunk.sample_rate, &samples) {
                 Ok(cmds) => deliver(r, cmds),
-                Err(e) => self.host.warn(format!("{}: {e}", label(&r.lane.channel))),
+                Err(e) => self.host.warn(logged(format!("{}: {e}", label(&r.lane.channel)))),
             }
         }
     }
@@ -415,6 +415,12 @@ fn source_label(call: Option<&Call>, talkgroup: u32, multi: bool) -> String {
         _ => own,
     };
     format!("{talkgroups} {unit}").trim().to_string()
+}
+
+/// A log line with the local date and time in front, like the alerting plugin's: `[2026-11-30 13:48:06] text`.
+/// The recorder adds its own time before it, so the two read together.
+fn logged(text: impl std::fmt::Display) -> String {
+    format!("{} {text}", chrono::Local::now().format("[%Y-%m-%d %H:%M:%S]"))
 }
 
 fn unix_now() -> f64 {
@@ -696,6 +702,17 @@ mod tests {
         let after = last_metrics(&cap);
         assert!(after.endpoints.is_empty() && after.extra.is_empty(), "no channel, so no rows left showing");
         assert_eq!(after.bytes_sent, Some(before), "what was sent stays in the total");
+    }
+
+    #[test]
+    fn log_lines_start_with_the_local_date_and_time() {
+        let line = logged("hello");
+        let stamp = &line[..21];
+        assert!(stamp.starts_with('[') && stamp.ends_with(']'), "{line}");
+        assert_eq!(&stamp[5..6], "-", "year-month-day: {line}");
+        assert_eq!(&stamp[11..12], " ", "date, then time: {line}");
+        assert_eq!(&stamp[14..15], ":", "hours:minutes:seconds: {line}");
+        assert_eq!(&line[21..], " hello");
     }
 
     #[test]
