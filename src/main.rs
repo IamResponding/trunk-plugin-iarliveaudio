@@ -21,8 +21,9 @@ use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use serde_json::json;
+use trunk_recorder_plugin::protocol::Page;
 use trunk_recorder_plugin::{
-    Action, AudioChunk, CallInfo, Endpoint, EndpointState, Host, Manifest, Metrics, NoConfig, Page, Plugin, Reply, Setup, State, Status, topic,
+    Action, AudioChunk, CallInfo, Endpoint, EndpointState, Host, Manifest, Metrics, NoConfig, Plugin, Reply, Setup, State, Status, Topic,
 };
 
 use channel::{Candidate, Cmd, Lane};
@@ -281,7 +282,7 @@ impl Plugin for IarLiveAudio {
     fn manifest() -> Manifest {
         Manifest {
             name: "IamResponding Live Audio".into(),
-            subscribe: [topic::CALL_START, topic::CALL_UPDATE, topic::CALL_END, topic::AUDIO, topic::STATUS].iter().map(|t| t.to_string()).collect(),
+            subscribe: vec![Topic::CallStart, Topic::CallUpdate, Topic::CallEnd, Topic::Audio, Topic::Status],
             live_settings: true,
             page: Some(Page { title: "IamResponding Live Audio".into() }),
             ..trunk_recorder_plugin::manifest!()
@@ -637,6 +638,16 @@ mod tests {
         assert_eq!(texts(&got)[1]["sourceName"], "TG 101 Engine 1");
     }
 
+    #[test]
+    fn one_range_can_carry_several_talkgroups_so_the_source_names_the_talkgroup() {
+        let (mut p, ws, _h, _c, _a) = plugin(settings_with("k", config::ScanMode::Scan, &[(&[], &["100-199"])]), LISTING);
+        p.call_start(call(1, 101, 1, Some((1234, "Engine 1"))));
+        p.audio(audio(1, 101, 1, 480));
+        p.call_end(call(1, 101, 1, None));
+        let got = drain(&ws, Duration::from_millis(800));
+        assert_eq!(texts(&got)[1]["sourceName"], "TG 101 Engine 1");
+    }
+
     /// The newest health report the plugin has sent.
     fn last_metrics(cap: &testing::Captured) -> Metrics {
         cap.output()
@@ -838,8 +849,8 @@ mod tests {
         let m = IarLiveAudio::manifest();
         assert!(m.live_settings);
         assert_eq!(m.page.as_ref().map(|p| p.title.as_str()), Some("IamResponding Live Audio"));
-        for t in [topic::CALL_START, topic::CALL_UPDATE, topic::CALL_END, topic::AUDIO, topic::STATUS] {
-            assert!(m.subscribes(t), "{t}");
+        for t in [Topic::CallStart, Topic::CallUpdate, Topic::CallEnd, Topic::Audio, Topic::Status] {
+            assert!(m.subscribes(&t), "{t:?}");
         }
         assert_eq!(m.id, "iarliveaudio");
     }

@@ -340,7 +340,7 @@ dependencies = [
 
 [[package]]
 name = "iarliveaudio"
-version = "0.1.3"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "libopus_sys",
@@ -949,9 +949,9 @@ dependencies = [
 
 [[package]]
 name = "trunk-recorder-plugin"
-version = "0.15.1"
+version = "0.21.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dca0b4ec6822d1be1b66fb40cc06c32d36ddbabd86ea3cf86c75c04665711b4f"
+checksum = "dc6725cc03dd535d879a3439af22c2ef4a3fb88bfcd0e312fa02a72729ccc703"
 dependencies = [
  "schemars",
  "serde",

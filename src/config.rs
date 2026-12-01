@@ -91,7 +91,7 @@ pub struct Channel {
     pub enabled: bool,
     pub scan_mode: ScanMode,
     rules: Vec<Rule>,
-    entries: usize,
+    several: bool,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -114,13 +114,15 @@ impl Channel {
                 rules.push(Rule { systems: rule.systems.clone(), talkgroups });
             }
         }
-        let entries = rules.iter().map(|r| r.talkgroups.len()).sum();
-        Ok(Channel { id: c.id.clone(), name: c.name.clone(), enabled: c.enabled, scan_mode: c.scan_mode, rules, entries })
+        let entries = rules.iter().flat_map(|r| &r.talkgroups);
+        let several = entries.clone().count() > 1 || entries.into_iter().any(|e| can_match_several(e));
+        Ok(Channel { id: c.id.clone(), name: c.name.clone(), enabled: c.enabled, scan_mode: c.scan_mode, rules, several })
     }
 
-    /// More than one talkgroup is configured: the source names carry the talkgroup too, as in IaR-Stream's scan.
+    /// The channel can carry more than one talkgroup: it has several entries, or one entry (a range, a
+    /// pattern or `0`) that matches several. The source names then carry the talkgroup too, as in IaR-Stream's scan.
     pub fn multi(&self) -> bool {
-        self.entries > 1
+        self.several
     }
 
     /// The rank of a call from `system` (its short name) on `talkgroup`, if this channel takes it.
@@ -134,6 +136,18 @@ impl Channel {
             }
         }
         None
+    }
+}
+
+/// Whether one entry can match more than one talkgroup: `0` (every talkgroup), a pattern, or a range
+/// whose ends differ. A plain number matches one.
+fn can_match_several(entry: &str) -> bool {
+    if entry == "0" || entry.contains(['*', '?']) {
+        return true;
+    }
+    match entry.split_once('-') {
+        Some((a, b)) => a.trim().parse::<u32>().ok() != b.trim().parse::<u32>().ok(),
+        None => false,
     }
 }
 
@@ -269,7 +283,6 @@ mod tests {
     #[test]
     fn compiles_rules_and_names_a_bad_talkgroup() {
         let c = Channel::compile(&saved("1", "Dispatch", true, ScanMode::Scan, &["101 102", "1000-1099"])).unwrap();
-        assert_eq!(c.entries, 3);
         assert!(c.multi());
         let bad = Channel::compile(&saved("2", "Bad", true, ScanMode::Scan, &["10x"])).unwrap_err();
         assert!(bad.contains("Bad") && bad.contains("10x"), "{bad}");
@@ -306,7 +319,23 @@ mod tests {
         c.sources = vec![SourceRule { systems: vec![], talkgroups: vec!["0".into()] }];
         let ch = Channel::compile(&c).unwrap();
         assert!(ch.rank("any", 1).is_some() && ch.rank("any", 65001).is_some());
-        assert!(!ch.multi());
+        assert!(ch.multi(), "every talkgroup is several");
+    }
+
+    #[test]
+    fn a_channel_that_can_carry_several_talkgroups_is_multi() {
+        let multi = |tgs: &[&str]| {
+            let mut c = ChannelConfig { id: "1".into(), enabled: true, ..Default::default() };
+            c.sources = vec![SourceRule { systems: vec![], talkgroups: tgs.iter().map(|s| s.to_string()).collect() }];
+            Channel::compile(&c).unwrap().multi()
+        };
+        assert!(!multi(&["101"]), "one number");
+        assert!(!multi(&["1000-1000"]), "a range of one");
+        assert!(multi(&["1000-1099"]), "a range");
+        assert!(multi(&["507*"]) && multi(&["12?45"]), "patterns");
+        assert!(multi(&["0"]), "every talkgroup");
+        assert!(multi(&["101", "102"]), "two numbers");
+        assert!(!multi(&[]), "nothing");
     }
 
     #[test]

@@ -2,8 +2,14 @@
 
 ## [Unreleased]
 
+## [0.2.0]
+
 - The source is public at https://github.com/IamResponding/trunk-plugin-iarliveaudio. The manifest's repository and authors say so.
 - Every source file names its copyright holder and license, and a NOTICE file credits the plugin template the CI files come from.
+- The source name that IaR shows now includes the talkgroup whenever a channel can carry more than one: several entries, or one range, pattern or `0`. Before, a channel with a single range such as `1000-1099` showed the radio only.
+- Built on plugin SDK 0.21.0 (was 0.15.1). **This version needs Trunk Recorder Pro 0.6.0 or later.** Version 0.5.3 and older do not run it.
+- The release workflow attests build provenance, which the plugin registry checks. `check_manifest.py` is the plugin template's current one.
+- The README has step-by-step instructions to install the plugin from the plugin store and set it up, with screenshots. It explains each setting, the scan mode, and the names that IaR shows for talkgroups and radios.
 
 ## [0.1.3]
 
