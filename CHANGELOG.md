@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.2.1]
+
+- Release builds for macOS are back: one binary for Apple silicon and Intel.
+
 ## [0.2.0]
 
 - The source is public at https://github.com/IamResponding/trunk-plugin-iarliveaudio. The manifest's repository and authors say so.
