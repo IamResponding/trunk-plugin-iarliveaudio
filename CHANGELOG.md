@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- The source is public at https://github.com/IamResponding/trunk-plugin-iarliveaudio. The manifest's repository and authors say so.
+- Every source file names its copyright holder and license, and a NOTICE file credits the plugin template the CI files come from.
+
 ## [0.1.3]
 
 - The plugin is called IamResponding Live Audio.

@@ -1,3 +1,6 @@
+// Copyright (C) 2026 RapidSOS / IamResponding
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! A safe wrapper over libopus's encoder, for mono audio, as IaR-Stream encodes it:
 //! `APPLICATION_AUDIO`, at the call's own sample rate, in frames of 60 ms.
 

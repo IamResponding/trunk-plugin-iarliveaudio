@@ -1,3 +1,6 @@
+// Copyright (C) 2026 RapidSOS / IamResponding
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! The plugin's settings: what the form shows, how each channel's rules are checked, and how
 //! IaR's channel list is merged in without losing the rules already set.
 

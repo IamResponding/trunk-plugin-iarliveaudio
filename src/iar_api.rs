@@ -1,3 +1,6 @@
+// Copyright (C) 2026 RapidSOS / IamResponding
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! IaR Live Audio's channel list: the channels an API key may send to.
 
 use std::time::Duration;

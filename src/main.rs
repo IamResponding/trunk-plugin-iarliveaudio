@@ -1,3 +1,6 @@
+// Copyright (C) 2026 RapidSOS / IamResponding
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! IaR Live Audio for Trunk Recorder Pro: sends live call audio straight to IamResponding Live
 //! Audio channels, with no simplestream or IaR-Stream in between.
 //!

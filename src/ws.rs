@@ -1,3 +1,6 @@
+// Copyright (C) 2026 RapidSOS / IamResponding
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! One WebSocket to IaR Live Audio per channel, on its own thread, so a slow or dead connection
 //! never stalls the recorder. The thread logs in, sends what the lane queues, pings every
 //! [`PING_EVERY`], and reconnects with backoff. Nothing is queued while disconnected: the audio

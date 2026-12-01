@@ -1,3 +1,6 @@
+// Copyright (C) 2026 RapidSOS / IamResponding
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 //! One IaR channel's transmissions: which call holds it, when it switches, and the audio it sends.
 //!
 //! Nothing here touches the network. A [`Lane`] turns call audio into the [`Cmd`]s the channel's

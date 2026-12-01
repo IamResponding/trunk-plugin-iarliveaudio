@@ -61,4 +61,6 @@ cargo test
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+GPL-3.0-or-later. See [LICENSE](LICENSE). Copyright (C) 2026 RapidSOS / IamResponding.
+
+The GitHub Actions files that build and release the plugin come from the [Trunk Recorder plugin template](https://github.com/TrunkRecorder/trunk-plugin-template) and keep its MIT license. See [NOTICE](NOTICE).
