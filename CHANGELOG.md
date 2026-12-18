@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [0.2.2]
+
+- Refreshing the channels removes a channel that IaR no longer lists, such as one deleted in IaR. Before, it stayed in the settings with its rules. The log names each channel that was removed.
+
 ## [0.2.1]
 
 - Release builds for macOS are back: one binary for Apple silicon and Intel.

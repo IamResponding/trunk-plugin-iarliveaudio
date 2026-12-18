@@ -170,15 +170,14 @@ impl IarLiveAudio {
             Ok(listed) => {
                 let mut merged = merge(&saved, &listed);
                 fill_sending(&mut merged.channels);
-                let missing = merged.missing.len();
                 let mut settings = json!({ "channels": merged.channels });
                 if save_key {
                     settings["apiKey"] = json!(api_key);
                 }
                 host.save_settings(&settings);
                 host.info(logged(format!("IaR Live Audio: this key can send to {} channel(s)", listed.len())));
-                if missing > 0 {
-                    host.warn(logged(format!("IaR Live Audio no longer lists {missing} saved channel(s): their rules are kept, but nothing is sent to them")));
+                if !merged.removed.is_empty() {
+                    host.info(logged(format!("IaR Live Audio no longer lists these channels, so they were removed: {}", merged.removed.join(", "))));
                 }
                 let _ = found.send(listed.iter().map(|c| c.id.clone()).collect());
                 if let Some(r) = reply {

@@ -221,15 +221,15 @@ pub fn fill_sending(channels: &mut [ChannelConfig]) -> bool {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Merged {
     pub channels: Vec<ChannelConfig>,
-    /// Saved channels IaR no longer lists. They're kept with their rules, but nothing is sent to them.
-    pub missing: Vec<String>,
+    /// The names of saved channels IaR no longer lists. They're removed, with their rules.
+    pub removed: Vec<String>,
 }
 
 /// Each channel IaR lists keeps its saved settings and takes IaR's name and description. A new one
-/// starts off. A saved channel IaR no longer lists is kept at the end, so a failed or changed
-/// listing never deletes rules.
+/// starts off. A saved channel IaR no longer lists has been deleted in IaR (or the key can't use it
+/// any more), so it is removed. A listing that fails never gets here, so it removes nothing.
 pub fn merge(existing: &[ChannelConfig], listed: &[IarChannel]) -> Merged {
-    let mut channels: Vec<ChannelConfig> = listed
+    let channels: Vec<ChannelConfig> = listed
         .iter()
         .map(|l| {
             let name = if l.name.is_empty() { l.id.clone() } else { l.name.clone() };
@@ -239,9 +239,12 @@ pub fn merge(existing: &[ChannelConfig], listed: &[IarChannel]) -> Merged {
             }
         })
         .collect();
-    let missing: Vec<String> = existing.iter().filter(|c| !listed.iter().any(|l| l.id == c.id)).map(|c| c.id.clone()).collect();
-    channels.extend(existing.iter().filter(|c| missing.contains(&c.id)).cloned());
-    Merged { channels, missing }
+    let removed = existing
+        .iter()
+        .filter(|c| !listed.iter().any(|l| l.id == c.id))
+        .map(|c| if c.name.is_empty() { c.id.clone() } else { format!("{} ({})", c.name, c.id) })
+        .collect();
+    Merged { channels, removed }
 }
 
 #[cfg(test)]
@@ -347,16 +350,18 @@ mod tests {
         assert!(m.channels[0].enabled && m.channels[0].scan_mode == ScanMode::PriorityScan, "saved settings kept");
         assert_eq!(m.channels[0].sources, existing[0].sources, "rules kept");
         assert_eq!((m.channels[1].id.as_str(), m.channels[1].name.as_str(), m.channels[1].enabled), ("43", "43", false));
-        assert!(m.missing.is_empty());
+        assert!(m.removed.is_empty());
     }
 
     #[test]
-    fn merge_keeps_channels_iar_no_longer_lists() {
+    fn merge_removes_channels_iar_no_longer_lists() {
         let existing = vec![saved("42", "Gone", true, ScanMode::Scan, &["101"]), saved("7", "Kept", false, ScanMode::Scan, &[])];
         let m = merge(&existing, &[listed("7", "Kept")]);
-        assert_eq!(m.channels.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["7", "42"]);
-        assert_eq!(m.channels[1].sources, existing[0].sources, "its rules survive");
-        assert_eq!(m.missing, ["42"]);
+        assert_eq!(m.channels.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), ["7"]);
+        assert_eq!(m.removed, ["Gone (42)"]);
+        let all_gone = merge(&existing, &[]);
+        assert!(all_gone.channels.is_empty(), "an empty list removes every channel");
+        assert_eq!(all_gone.removed.len(), 2);
     }
 
     #[test]

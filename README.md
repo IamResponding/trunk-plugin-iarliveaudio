@@ -267,7 +267,7 @@ Asks IaR for the list of channels that your key can use. Click it when:
 - you add, remove, or rename a channel in IaR.
 
 Refresh keeps your settings. The plugin matches each channel by its channel ID, not by its name.
-If IaR does not list a channel that you set up earlier, the plugin keeps the rules of that channel but sends nothing to it. The log shows a warning.
+If IaR no longer lists a channel (for example, it was deleted in IaR), Refresh removes that channel and its rules from the plugin. The log names each channel that was removed.
 
 #### Channels (`channels`)
 
