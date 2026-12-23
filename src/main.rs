@@ -34,8 +34,8 @@ use iar_api::{CHANNELS_URL, WS_BASE};
 /// plugin's page. Help text on a setting is mostly folded away, so the warning is here.
 const DESCRIPTION: &str = concat!(
     env!("CARGO_PKG_DESCRIPTION"),
-    " Keep Trunk Recorder Pro's own plugin delays at none for this plugin: it gets no audio for calls they delay, so nothing is sent to IaR.",
-    " To send audio later, set Delay (seconds) on a channel instead."
+    " Trunk Recorder Pro's own plugin delay must be none for this plugin to get audio.",
+    " To send delayed audio to IaR, set Delay (seconds) on this plugin's IaR channel settings instead."
 );
 
 /// Where the plugin talks to IaR. Production unless a test says otherwise.
@@ -905,6 +905,6 @@ mod tests {
             assert!(m.subscribes(&t), "{t:?}");
         }
         assert_eq!(m.id, "iarliveaudio");
-        assert!(m.description.contains("plugin delays at none"), "the card warns about the recorder's delay");
+        assert!(m.description.contains("plugin delay must be none"), "the card warns about the recorder's delay");
     }
 }
