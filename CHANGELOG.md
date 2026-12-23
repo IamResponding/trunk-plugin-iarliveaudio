@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Each channel has a **Delay (seconds)** setting, up to 3600 (one hour), like the delay in IaR-Stream. The channel's audio is sent that much later. The default, 0, is live. The delay on the plugin card in Setup is different: it still stops live audio.
+- Each channel has a **Delay (seconds)** setting, up to 3600 (one hour), like the delay in IaR-Stream. The channel's audio is sent that much later. The default, 0, is live. The delay on the plugin card in Setup is different: it still stops live audio. The plugin card and the plugin page now say so.
 
 ## [0.2.2]
 

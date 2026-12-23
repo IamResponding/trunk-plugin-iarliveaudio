@@ -30,6 +30,14 @@ use channel::{Candidate, Cmd, Lane};
 use config::{Channel, ChannelConfig, Config, compile_all, fill_sending, merge};
 use iar_api::{CHANNELS_URL, WS_BASE};
 
+/// Shown in full on the plugin's card in Setup, beside the recorder's own Delay, and at the top of the
+/// plugin's page. Help text on a setting is mostly folded away, so the warning is here.
+const DESCRIPTION: &str = concat!(
+    env!("CARGO_PKG_DESCRIPTION"),
+    " Keep Trunk Recorder Pro's own plugin delays at none for this plugin: it gets no audio for calls they delay, so nothing is sent to IaR.",
+    " To send audio later, set Delay (seconds) on a channel instead."
+);
+
 /// Where the plugin talks to IaR. Production unless a test says otherwise.
 #[derive(Clone, Debug)]
 pub struct Endpoints {
@@ -286,6 +294,7 @@ impl Plugin for IarLiveAudio {
     fn manifest() -> Manifest {
         Manifest {
             name: "IamResponding Live Audio".into(),
+            description: DESCRIPTION.into(),
             subscribe: vec![Topic::CallStart, Topic::CallUpdate, Topic::CallEnd, Topic::Audio, Topic::Status],
             live_settings: true,
             page: Some(Page { title: "IamResponding Live Audio".into() }),
@@ -896,5 +905,6 @@ mod tests {
             assert!(m.subscribes(&t), "{t:?}");
         }
         assert_eq!(m.id, "iarliveaudio");
+        assert!(m.description.contains("plugin delays at none"), "the card warns about the recorder's delay");
     }
 }

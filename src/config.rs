@@ -50,7 +50,7 @@ pub struct ChannelConfig {
     pub scan_mode: ScanMode,
     /// Delay (seconds)
     ///
-    /// Sends this channel's audio this much later. 0 is live; the most is 3600 (one hour). Use this, not the delay on the plugin's card in Setup: that one stops live audio altogether.
+    /// Use this, not Trunk Recorder Pro's own plugin delay. That one stops live audio: the plugin gets none for a delayed call. This one sends the channel's audio this much later. 0 is live; the most is 3600 (one hour).
     #[schemars(range(min = 0, max = 3600))]
     pub delay_seconds: u32,
     /// Talkgroup rules
@@ -450,6 +450,9 @@ mod tests {
         assert_eq!(channel["properties"]["scanMode"]["enum"], json!(["scan", "priority_scan"]));
         let delay = &channel["properties"]["delaySeconds"];
         assert_eq!((&delay["type"], &delay["minimum"], &delay["maximum"]), (&json!("integer"), &json!(0), &json!(3600)));
+        // The form shows a long help text only up to its first pause within 64 characters.
+        let shown = delay["description"].as_str().unwrap().split(". ").next().unwrap();
+        assert!(shown.contains("not Trunk Recorder Pro's own plugin delay") && shown.len() <= 64, "{shown}");
         let rule = &channel["properties"]["sources"]["items"];
         assert_eq!(rule["properties"]["systems"]["x-systems"], true);
         assert_eq!(rule["properties"]["talkgroups"]["x-talkgroups"], true);
