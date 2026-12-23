@@ -131,7 +131,8 @@ impl IarLiveAudio {
     }
 
     /// Makes the routes match the settings: one per channel that is on, has a key, and is listed.
-    /// A channel whose link is kept keeps any transmission in progress.
+    /// A channel whose link is kept keeps any transmission in progress. A channel whose delay changed
+    /// gets a new link: what was waiting out the old delay is dropped.
     fn sync_routes(&mut self, rebuild_links: bool) {
         let channels = compile_all(&self.config).unwrap_or_default();
         let key = self.config.api_key.clone();
@@ -140,7 +141,7 @@ impl IarLiveAudio {
         for ch in channels {
             let wanted = ch.enabled && !key.is_empty() && self.listed.as_ref().is_none_or(|l| l.contains(&ch.id));
             match old.remove(&ch.id) {
-                Some(mut r) if wanted && !rebuild_links => {
+                Some(mut r) if wanted && !rebuild_links && r.lane.channel.delay == ch.delay => {
                     r.lane.channel = ch;
                     routes.push(r);
                 }
@@ -149,7 +150,7 @@ impl IarLiveAudio {
                         self.retired_bytes += stop(r);
                     }
                     if wanted {
-                        let link = ws::Link::start(&self.endpoints.ws_base, &ch.id, &key);
+                        let link = ws::Link::start(&self.endpoints.ws_base, &ch.id, &key, ch.delay);
                         routes.push(Route { lane: Lane::new(ch, self.random_id), link, seen_losses: 0 });
                     }
                 }
@@ -207,13 +208,17 @@ impl IarLiveAudio {
         }
     }
 
-    /// A lost connection ends the transmission it was carrying, as the server no longer has it.
+    /// A lost connection ends the transmission it was carrying, as the server no longer has it. What a
+    /// delayed channel hears now is for later, so its link sorts that out instead (see `ws`).
     fn check_connections(&mut self) {
         let unix = unix_now();
         for r in &mut self.routes {
             let losses = r.link.stats().losses;
             if losses != r.seen_losses {
                 r.seen_losses = losses;
+                if !r.lane.channel.delay.is_zero() {
+                    continue;
+                }
                 let cmds = r.lane.reset(unix);
                 deliver(r, cmds);
             }
@@ -367,14 +372,16 @@ impl Plugin for IarLiveAudio {
         let mut sent = false;
         for r in &mut self.routes {
             let cmds = r.lane.reset(unix);
-            sent |= !cmds.is_empty();
+            // A delayed channel may be in the middle of a transmission from earlier.
+            sent |= !cmds.is_empty() || !r.lane.channel.delay.is_zero();
             deliver(r, cmds);
         }
+        // Dropping the links has them end what's open.
+        self.routes.clear();
         if sent {
             // Give the connections a moment to send the transmissions' ends.
             thread::sleep(grace.min(Duration::from_millis(500)));
         }
-        self.routes.clear();
     }
 }
 
@@ -584,6 +591,43 @@ mod tests {
         assert_eq!(&pk[0][8..12], &(start["startTimeKey"].as_u64().unwrap() as u32).to_be_bytes(), "the packets name the transmission");
         assert_eq!((&pk[0][12..14], &pk[1][12..14]), (&[0u8, 0][..], &[0u8, 1][..]));
         assert_eq!(&pk[0][6..8], &p.random_id.to_be_bytes(), "the random id is the plugin's");
+    }
+
+    #[test]
+    fn a_delayed_channel_sends_the_same_transmission_later() {
+        let mut cfg = settings_with("k", config::ScanMode::Scan, &[(&[], &["101"])]);
+        cfg.channels[0].delay_seconds = 2;
+        let (mut p, ws, _host, _cap, _api) = plugin(cfg, LISTING);
+        let (began, unix) = (Instant::now(), unix_now());
+        p.call_start(call(7, 101, 1, Some((1234, "Engine 1"))));
+        p.audio(audio(7, 101, 1, 960));
+        p.call_end(call(7, 101, 1, None));
+
+        assert_eq!(actions(&drain(&ws, Duration::from_millis(700))), ["login"], "connected, and nothing sent yet");
+        let first = ws.recv_timeout(Duration::from_secs(5)).expect("the transmission");
+        assert!(began.elapsed() >= Duration::from_secs(2), "not before its time");
+        let mut got = vec![first];
+        got.extend(drain(&ws, Duration::from_millis(500)));
+        assert_eq!(actions(&got), ["tx_start", "tx_end"]);
+        assert_eq!(packets(&got).len(), 2);
+        let start = texts(&got)[0]["startTime"].as_f64().unwrap();
+        assert!((start - unix).abs() < 1.0, "it says when the call was, not when it was sent");
+    }
+
+    #[test]
+    fn turning_a_delayed_channel_off_or_changing_its_delay_drops_what_waits() {
+        for change in [|c: &mut ChannelConfig| c.enabled = false, |c: &mut ChannelConfig| c.delay_seconds = 0] {
+            let mut cfg = settings_with("k", config::ScanMode::Scan, &[(&[], &["101"])]);
+            cfg.channels[0].delay_seconds = 1;
+            let (mut p, ws, _host, _cap, _api) = plugin(cfg.clone(), LISTING);
+            p.call_start(call(7, 101, 1, None));
+            p.audio(audio(7, 101, 1, 960));
+            p.call_end(call(7, 101, 1, None));
+            change(&mut cfg.channels[0]);
+            p.apply(cfg).expect("settings");
+            let got = drain(&ws, Duration::from_millis(1500));
+            assert!(actions(&got).iter().all(|a| a == "login") && packets(&got).is_empty(), "{got:?}");
+        }
     }
 
     #[test]

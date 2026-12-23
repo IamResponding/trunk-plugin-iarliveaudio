@@ -31,6 +31,21 @@ pub enum Cmd {
     Audio(Vec<u8>),
 }
 
+impl Cmd {
+    pub fn is_start(&self) -> bool {
+        self.is_action("tx_start")
+    }
+
+    pub fn is_end(&self) -> bool {
+        self.is_action("tx_end")
+    }
+
+    /// Reads the message [`tx_json`] wrote. A source name can't look like this: its quotes are escaped.
+    fn is_action(&self, action: &str) -> bool {
+        matches!(self, Cmd::Control(text) if text.contains(&format!("\"action\":\"{action}\"")))
+    }
+}
+
 /// A call's audio, as the channel sees it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Candidate {

@@ -4,6 +4,8 @@
 //! The plugin's settings: what the form shows, how each channel's rules are checked, and how
 //! IaR's channel list is merged in without losing the rules already set.
 
+use std::time::Duration;
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use trunk_recorder_plugin::filter::{patterns, talkgroup_list, talkgroup_matches};
@@ -46,13 +48,18 @@ pub struct ChannelConfig {
     ///
     /// What happens when two of this channel's talkgroups are on the air at once. Scan: the one that started first keeps the channel until its call ends, and the other is skipped. Priority scan: a talkgroup with higher priority takes the channel from a lower one that is already on it, and a lower one never interrupts a higher one. Priority comes from the order of the talkgroup rules below.
     pub scan_mode: ScanMode,
+    /// Delay (seconds)
+    ///
+    /// Sends this channel's audio this much later. 0 is live; the most is 3600 (one hour). Use this, not the delay on the plugin's card in Setup: that one stops live audio altogether.
+    #[schemars(range(min = 0, max = 3600))]
+    pub delay_seconds: u32,
     /// Talkgroup rules
     ///
     /// Each item names the systems and talkgroups to send. In Priority scan, priority runs from the top: inside one item, a talkgroup earlier in its list outranks a later one; across items, every talkgroup in an earlier item outranks every talkgroup in a later item. A talkgroup that is listed more than once counts at its first place. Scan mode ignores the order.
     pub sources: Vec<SourceRule>,
     /// Sending
     ///
-    /// The scan mode and the talkgroups this channel carries, highest priority first (">" means "outranks"). The plugin keeps this up to date.
+    /// The scan mode, any delay, and the talkgroups this channel carries, highest priority first (">" means "outranks"). The plugin keeps this up to date.
     #[schemars(extend("readOnly" = true))]
     pub sending: String,
 }
@@ -90,6 +97,8 @@ pub struct Channel {
     pub name: String,
     pub enabled: bool,
     pub scan_mode: ScanMode,
+    /// How much later than live the channel's audio is sent.
+    pub delay: Duration,
     rules: Vec<Rule>,
     several: bool,
 }
@@ -107,6 +116,9 @@ impl Channel {
     /// Check one channel's rules. An entry that isn't a talkgroup is an error, named.
     pub fn compile(c: &ChannelConfig) -> Result<Channel, String> {
         let label = if c.name.is_empty() { c.id.as_str() } else { c.name.as_str() };
+        if c.delay_seconds > MAX_DELAY_S {
+            return Err(format!("{label}: the delay is at most {MAX_DELAY_S} seconds"));
+        }
         let mut rules = Vec::new();
         for (i, rule) in c.sources.iter().enumerate() {
             let talkgroups = talkgroup_list(&rule.talkgroups).map_err(|e| format!("{label}, talkgroup rule {}: {e}", i + 1))?;
@@ -116,7 +128,8 @@ impl Channel {
         }
         let entries = rules.iter().flat_map(|r| &r.talkgroups);
         let several = entries.clone().count() > 1 || entries.into_iter().any(|e| can_match_several(e));
-        Ok(Channel { id: c.id.clone(), name: c.name.clone(), enabled: c.enabled, scan_mode: c.scan_mode, rules, several })
+        let delay = Duration::from_secs(c.delay_seconds.into());
+        Ok(Channel { id: c.id.clone(), name: c.name.clone(), enabled: c.enabled, scan_mode: c.scan_mode, delay, rules, several })
     }
 
     /// The channel can carry more than one talkgroup: it has several entries, or one entry (a range, a
@@ -161,6 +174,9 @@ pub fn compile_all(config: &Config) -> Result<Vec<Channel>, String> {
     config.channels.iter().map(Channel::compile).collect()
 }
 
+/// The longest delay a channel can have, as in IaR-Stream.
+const MAX_DELAY_S: u32 = 3600;
+
 /// How many characters of talkgroups a channel's summary line shows before it says "+N more".
 const SUMMARY_WIDTH: usize = 64;
 
@@ -173,10 +189,13 @@ impl ScanMode {
     }
 }
 
-/// The line a channel's card shows without being opened: its scan mode and its talkgroups as typed, in
+/// The line a channel's card shows without being opened: its scan mode, its delay (if any) and its talkgroups as typed, in
 /// priority order. In Priority scan they're joined with ">" (outranks); a long list ends "+N more".
 pub fn sending_line(c: &ChannelConfig) -> String {
-    let mode = c.scan_mode.short();
+    let mut mode = c.scan_mode.short().to_string();
+    if c.delay_seconds > 0 {
+        mode.push_str(&format!(" · {} s delay", c.delay_seconds));
+    }
     let entries: Vec<String> = c
         .sources
         .iter()
@@ -381,6 +400,20 @@ mod tests {
     }
 
     #[test]
+    fn a_delay_is_checked_and_shown_in_the_summary() {
+        let mut c = saved("1", "Fire", true, ScanMode::Scan, &["101"]);
+        assert_eq!(Channel::compile(&c).unwrap().delay, Duration::ZERO, "live unless it's set");
+        c.delay_seconds = 3600;
+        assert_eq!(Channel::compile(&c).unwrap().delay, Duration::from_secs(3600));
+        assert_eq!(sending_line(&c), "Scan · 3600 s delay · 101");
+        c.delay_seconds = 3601;
+        let e = Channel::compile(&c).unwrap_err();
+        assert!(e.contains("Fire") && e.contains("3600"), "{e}");
+        c.delay_seconds = 300;
+        assert_eq!(merge(&[c], &[listed("1", "Fire")]).channels[0].delay_seconds, 300, "Refresh keeps it");
+    }
+
+    #[test]
     fn a_long_summary_line_is_cut_with_a_count() {
         let tgs: Vec<String> = (58000..58100).map(|n| n.to_string()).collect();
         let refs: Vec<&str> = tgs.iter().map(String::as_str).collect();
@@ -415,6 +448,8 @@ mod tests {
         assert_eq!(channel["properties"]["sending"]["readOnly"], true);
         assert_eq!(channel["x-summary"], json!(["{sending|Not set up yet}"]), "the card's line is the plugin's summary");
         assert_eq!(channel["properties"]["scanMode"]["enum"], json!(["scan", "priority_scan"]));
+        let delay = &channel["properties"]["delaySeconds"];
+        assert_eq!((&delay["type"], &delay["minimum"], &delay["maximum"]), (&json!("integer"), &json!(0), &json!(3600)));
         let rule = &channel["properties"]["sources"]["items"];
         assert_eq!(rule["properties"]["systems"]["x-systems"], true);
         assert_eq!(rule["properties"]["talkgroups"]["x-talkgroups"], true);

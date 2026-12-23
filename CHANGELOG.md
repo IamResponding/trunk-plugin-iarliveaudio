@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- Each channel has a **Delay (seconds)** setting, up to 3600 (one hour), like the delay in IaR-Stream. The channel's audio is sent that much later. The default, 0, is live. The delay on the plugin card in Setup is different: it still stops live audio.
+
 ## [0.2.2]
 
 - Refreshing the channels removes a channel that IaR no longer lists, such as one deleted in IaR. Before, it stayed in the settings with its rules. The log names each channel that was removed.

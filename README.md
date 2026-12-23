@@ -109,7 +109,7 @@ The card has these controls:
 | --- | --- |
 | **Open IamResponding Live Audio** | Opens the page of the plugin. You enter the key and set up the channels on that page. |
 | **Systems** | One button for each system. A selected button means that the plugin gets the calls of that system. See [Systems on the plugin card](#systems-on-the-plugin-card). |
-| **Delay** | Holds calls back. Leave it at **none**. See [Delay](#delay). |
+| **Delay** | Stops live audio. Leave it at **none**. To send audio later, use [Delay (seconds)](#delay-seconds) of the channel. See [Delay](#delay). |
 
 ## Step 4: Enter the API key and get your channels
 
@@ -234,7 +234,7 @@ This is different from the **Systems** field in a channel rule. See [Systems (in
 A delay holds the calls back for the number of minutes that you set. Default: **none**.
 
 **Caution:** A delay stops live audio. The plugin sends nothing for a call that is delayed.
-Keep the delay at **none**.
+Keep the delay at **none**. To send audio later, use the setting [Delay (seconds)](#delay-seconds) of each channel.
 Trunk Recorder Pro also has delays in other places. Check that no delay applies to this plugin:
 the **Plugin delays** on the card of a system, and **Plugin delays on every system** below the plugin cards.
 
@@ -273,7 +273,7 @@ If IaR no longer lists a channel (for example, it was deleted in IaR), Refresh r
 
 One card for each channel that IaR lists. Each card has a summary line, a switch, and an **Edit** button.
 
-The summary line shows the scan mode and the talkgroups of the channel, in priority order. A `>` between two talkgroups means that the first one has a higher priority.
+The summary line shows the scan mode, the delay (if you set one), and the talkgroups of the channel, in priority order. A `>` between two talkgroups means that the first one has a higher priority.
 When the list is long, the line ends with `+N more`. The plugin updates the line when you change the rules.
 
 ### Settings of one channel
@@ -319,6 +319,20 @@ Example: A channel carries talkgroup 101 (dispatch) and talkgroup 102 (tactical)
 | **Scan** | Talkgroup 102 until its call ends. The audio of 101 is not sent in that time. |
 | **Priority scan**, with 101 before 102 | Talkgroup 102 first. When 101 starts, 102 stops and 101 takes the channel. |
 | **Priority scan**, with 102 before 101 | Talkgroup 102 until its call ends. The audio of 101 is not sent in that time. |
+
+#### Delay (seconds)
+
+(`delaySeconds`. Default: `0`. Maximum: `3600`, which is one hour)
+
+Sends the audio of this channel later. With `300`, IaR gets each transmission five minutes after it was on the air. `0` sends the audio live.
+
+- The delay applies to all talkgroups of the channel. To delay only some talkgroups, use a different IaR channel for them.
+- The scan mode works on the calls as they happen, before the delay.
+- The plugin keeps the waiting audio in memory. The audio that waits is lost when the plugin or the recorder stops or restarts, when you turn the channel off, and when you change the delay or the API key.
+- A change to the talkgroup rules applies to new audio only. Audio that already waits is still sent. To stop it, turn the channel off.
+- If the connection to IaR is down when audio is due, that audio is not sent. Audio that is due later stays.
+
+**Caution:** Do not use the **Delay** on the plugin card for this. That delay stops live audio. See [Delay](#delay).
 
 #### Talkgroup rules (`sources`)
 
@@ -424,7 +438,8 @@ The **Log** at the bottom of the plugin page, and the **Log** button on the plug
 4. The channel switch is **On**.
 5. The talkgroup of the call is in a rule of the channel. Check the summary line of the card.
 6. If the rule has a system, it is the system of the call.
-7. **Delay** is **none**, in all places where you can set a delay.
+7. **Delay** is **none** on the plugin card, and no plugin delay of Trunk Recorder Pro applies to this plugin. See [Delay](#delay).
+   If the channel has a [Delay (seconds)](#delay-seconds), wait that long after the call.
 8. The call is not decrypted. If it is, see [Share decrypted calls](#share-decrypted-calls-sharedecrypted).
 9. In **Priority scan**, a talkgroup with a higher priority is not on the air.
 
@@ -469,6 +484,7 @@ The plugin fills in `name`, `description`, and `sending` for each channel by its
 | `channels[].id` | none | The channel ID from IaR. |
 | `channels[].enabled` | `false` | `true` sends audio to the channel. |
 | `channels[].scanMode` | `"scan"` | `"scan"` or `"priority_scan"`. |
+| `channels[].delaySeconds` | `0` | Seconds to wait before the audio is sent, 0 to 3600. |
 | `channels[].sources[].systems` | `[]` | Short names of systems. An empty list means all systems. |
 | `channels[].sources[].talkgroups` | `[]` | Talkgroup entries. See [How to write talkgroups](#how-to-write-talkgroups). |
 | `channels[].name`, `description` | filled by the plugin | Read only. Come from IaR. |
